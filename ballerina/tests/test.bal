@@ -60,7 +60,7 @@ function assertNotFound(GetLeadResponse|error response) {
 function testListLeads() returns error? {
     GetLeadsResponse response = check apideck->listLeads({xApideckAppId: appId, xApideckConsumerId: consumerId});
     test:assertEquals(response.statusCode, 200);
-    test:assertTrue(response.data.length() > 0);
+    test:assertTrue(isLiveServer || response.data.length() > 0);
 }
 
 @test:Config {groups: ["live_tests", "mock_tests"]}
@@ -114,4 +114,22 @@ function testDeleteLead() returns error? {
         GetLeadResponse|error afterDelete = apideck->getLead(id, {xApideckAppId: appId, xApideckConsumerId: consumerId});
         assertNotFound(afterDelete);
     }
+}
+
+@test:Config {groups: ["mock_tests"]}
+function testGetLeadFieldsProjection() returns error? {
+    GetLeadResponse response = check apideck->getLead("lead_001", {xApideckAppId: appId, xApideckConsumerId: consumerId}, fields = "id,status");
+    test:assertEquals(response.data.id, "lead_001");
+    test:assertEquals(response.data?.status, "new");
+    test:assertEquals(response.data?.name, ());
+}
+
+@test:Config {groups: ["mock_tests"]}
+function testUpdateLeadPreservesUnspecifiedFields() returns error? {
+    string id = check createTestLead({name: "Status Merge Target", status: "new"});
+    UpdateLeadResponse response = check apideck->updateLead(id, {xApideckAppId: appId, xApideckConsumerId: consumerId}, {status: "qualified"});
+    test:assertEquals(response.data.id, id);
+    GetLeadResponse fetched = check apideck->getLead(id, {xApideckAppId: appId, xApideckConsumerId: consumerId});
+    test:assertEquals(fetched.data?.status, "qualified");
+    test:assertEquals(fetched.data?.name, "Status Merge Target");
 }

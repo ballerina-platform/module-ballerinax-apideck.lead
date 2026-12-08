@@ -137,6 +137,19 @@ service / on ep0 {
             }
             found = existing.cloneReadOnly();
         }
+        if fields is string {
+            map<anydata> full = found;
+            map<anydata> projected = {};
+            foreach string rawField in re `,`.split(fields) {
+                string key = rawField.trim();
+                int? dotIdx = key.indexOf(".");
+                key = dotIdx is int ? key.substring(0, dotIdx) : key;
+                if full.hasKey(key) {
+                    projected[key] = full[key];
+                }
+            }
+            found = checkpanic projected.cloneWithType(Lead);
+        }
         return {
             statusCode: 200,
             data: found,
@@ -164,6 +177,7 @@ service / on ep0 {
     # http:UnprocessableEntity (Unprocessable)
     # http:DefaultStatusCodeResponse (Unexpected error)
     resource function patch leads/[string id](@http:Header {name: "x-apideck-app-id"} string xApideckAppId, @http:Header {name: "x-apideck-consumer-id"} string xApideckConsumerId, @http:Header {name: "x-apideck-service-id"} string? xApideckServiceId, @http:Payload Lead payload, boolean raw = false) returns UpdateLeadResponse|BadRequestResponseBadRequest|UnauthorizedResponseUnauthorized|PaymentRequiredResponsePaymentRequired|NotFoundResponseNotFound|UnprocessableResponseUnprocessableEntity|UnexpectedErrorResponseDefault {
+        map<anydata> & readonly payloadMap = (<map<anydata>>payload).cloneReadOnly();
         lock {
             Lead? existing = leadStore[id];
             if existing is () {
@@ -171,13 +185,17 @@ service / on ep0 {
                     body: {typeName: "NotFound", 'error: "Not Found", message: "Lead not found", statusCode: 404}
                 };
             }
-            Lead updated = existing.clone();
-            if payload.name is string {
-                updated.name = payload.name;
+            map<anydata> merged = {};
+            foreach [string, anydata] [key, val] in (<map<anydata>>existing).entries() {
+                merged[key] = val;
             }
-            if payload?.title is string {
-                updated.title = payload?.title;
+            foreach [string, anydata] [key, val] in payloadMap.entries() {
+                if key == "id" {
+                    continue;
+                }
+                merged[key] = val;
             }
+            Lead updated = checkpanic merged.cloneWithType(Lead);
             leadStore[id] = updated;
         }
         return {
