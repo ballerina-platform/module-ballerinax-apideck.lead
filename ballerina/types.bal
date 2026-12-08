@@ -237,9 +237,6 @@ public type SortDirection "asc"|"desc";
 
 # Represents the Headers record for the operation: createLead
 public type CreateLeadHeaders record {
-    # Secret API key sent as a bearer token, for example `Bearer YOUR_API_KEY`. Keep it out of client-side code
-    @http:Header {name: "Authorization"}
-    string authorization;
     # Provide the service id you want to call (e.g., pipedrive). Only needed when a consumer has activated multiple integrations for a Unified API
     @http:Header {name: "x-apideck-service-id"}
     string xApideckServiceId?;
@@ -253,9 +250,6 @@ public type CreateLeadHeaders record {
 
 # Represents the Headers record for the operation: listLeads
 public type ListLeadsHeaders record {
-    # Secret API key sent as a bearer token, for example `Bearer YOUR_API_KEY`. Keep it out of client-side code
-    @http:Header {name: "Authorization"}
-    string authorization;
     # Provide the service id you want to call (e.g., pipedrive). Only needed when a consumer has activated multiple integrations for a Unified API
     @http:Header {name: "x-apideck-service-id"}
     string xApideckServiceId?;
@@ -364,6 +358,8 @@ public type Tags string[]?;
 # Provides a set of configurations for controlling the behaviours when communicating with a remote HTTP endpoint.
 @display {label: "Connection Config"}
 public type ConnectionConfig record {|
+    # Configurations related to client authentication
+    http:BearerTokenConfig auth;
     # The HTTP version understood by the client
     http:HttpVersion httpVersion = http:HTTP_2_0;
     # Configurations related to HTTP/1.x protocol
@@ -405,9 +401,6 @@ public type ConnectionConfig record {|
 
 # Represents the Headers record for the operation: getLead
 public type GetLeadHeaders record {
-    # Secret API key sent as a bearer token, for example `Bearer YOUR_API_KEY`. Keep it out of client-side code
-    @http:Header {name: "Authorization"}
-    string authorization;
     # Provide the service id you want to call (e.g., pipedrive). Only needed when a consumer has activated multiple integrations for a Unified API
     @http:Header {name: "x-apideck-service-id"}
     string xApideckServiceId?;
@@ -427,9 +420,6 @@ public type DeleteLeadQueries record {
 
 # Represents the Headers record for the operation: deleteLead
 public type DeleteLeadHeaders record {
-    # Secret API key sent as a bearer token, for example `Bearer YOUR_API_KEY`. Keep it out of client-side code
-    @http:Header {name: "Authorization"}
-    string authorization;
     # Provide the service id you want to call (e.g., pipedrive). Only needed when a consumer has activated multiple integrations for a Unified API
     @http:Header {name: "x-apideck-service-id"}
     string xApideckServiceId?;
@@ -475,9 +465,6 @@ public type UpdateLeadResponse record {
 
 # Represents the Headers record for the operation: updateLead
 public type UpdateLeadHeaders record {
-    # Secret API key sent as a bearer token, for example `Bearer YOUR_API_KEY`. Keep it out of client-side code
-    @http:Header {name: "Authorization"}
-    string authorization;
     # Provide the service id you want to call (e.g., pipedrive). Only needed when a consumer has activated multiple integrations for a Unified API
     @http:Header {name: "x-apideck-service-id"}
     string xApideckServiceId?;

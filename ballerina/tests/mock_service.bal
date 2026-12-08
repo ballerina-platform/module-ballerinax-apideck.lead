@@ -14,202 +14,357 @@
 // specific language governing permissions and limitations
 // under the License.
 
+import ballerina/data.jsondata;
 import ballerina/http;
 
 listener http:Listener ep0 = new (9090);
 
-final Lead[] seedLeads = [
-    {
+isolated map<Lead> leadStore = {
+    "lead_001": {
         id: "lead_001",
-        name: "Elon Musk",
-        firstName: "Elon",
-        lastName: "Musk",
-        companyName: "Spacex",
-        title: "CEO",
-        description: "Interested in a long-term enterprise contract.",
-        leadSource: "Cold Call",
-        status: "New",
-        monetaryAmount: 75000.0d,
-        currency: "USD",
-        ownerId: "54321",
-        ownerName: "Jane Doe",
-        emails: [{id: "em_1", email: "elon@spacex.com", 'type: "primary"}],
-        phoneNumbers: [{id: "ph_1", number: "111-111-1111", 'type: "mobile"}],
-        websites: [{id: "web_1", url: "https://www.spacex.com", 'type: "work"}],
-        addresses: [{id: "addr_1", 'type: "office", line1: "1 Rocket Road", city: "Hawthorne", state: "CA", postalCode: "90250", country: "US"}],
-        createdAt: "2024-03-01T10:15:30.000Z",
-        updatedAt: "2024-03-05T08:00:00.000Z"
-    },
-    {
-        id: "lead_002",
-        name: "Grace Hopper",
-        firstName: "Grace",
-        lastName: "Hopper",
-        companyName: "Navy Labs",
-        title: "Rear Admiral",
-        leadSource: "Web",
-        status: "Open",
-        monetaryAmount: 12000.5d,
-        currency: "USD",
-        emails: [{id: "em_2", email: "grace@navylabs.example", 'type: "work"}],
-        createdAt: "2024-04-11T09:00:00.000Z",
-        updatedAt: "2024-04-12T14:30:00.000Z"
+        name: "Acme Corp",
+        firstName: "Jane",
+        lastName: "Doe",
+        status: "new",
+        leadSource: "website"
     }
-];
+};
 
-// Mutable store so that create, update and delete are visible to later reads.
-map<Lead> leadStore = map from Lead lead in seedLeads
-    select [lead.id ?: "", lead.clone()];
-int nextLeadNumber = 3;
+isolated int nextLeadId = 2;
 
-service /lead on ep0 {
+isolated function nextId() returns string {
+    lock {
+        string id = string `lead_${nextLeadId}`;
+        nextLeadId += 1;
+        return id;
+    }
+}
 
-    # List leads
+service / on ep0 {
+    # Delete lead
     #
-    # + authorization - Bearer API key sent in the Authorization header
-    # + xApideckConsumerId - ID of the consumer which you want to get or push data from
+    # + id - ID of the record you are acting upon
     # + xApideckAppId - The ID of your Unify application
+    # + xApideckConsumerId - ID of the consumer which you want to get or push data from
     # + xApideckServiceId - Provide the service id you want to call (e.g., pipedrive). Only needed when a consumer has activated multiple integrations for a Unified API
-    # + cursor - Cursor to start from
-    # + filter - Apply filters
-    # + sort - Apply sorting
-    # + fields - Comma-separated list of fields to include in the response
     # + raw - Include raw response. Mostly used for debugging purposes
-    # + 'limit - Number of results to return. Minimum 1, Maximum 200, Default 20
-    # + return - The list of leads, or an error response
-    resource function get leads(@http:Header {name: "Authorization"} string authorization, @http:Header {name: "x-apideck-consumer-id"} string xApideckConsumerId, @http:Header {name: "x-apideck-app-id"} string xApideckAppId, @http:Header {name: "x-apideck-service-id"} string? xApideckServiceId, string? cursor, LeadsFilter? filter, LeadsSort? sort, string? fields, boolean raw = false, int 'limit = 20) returns GetLeadsResponse|http:Unauthorized {
-        if xApideckAppId == "" {
-            return <http:Unauthorized>{body: {statusCode: 401, 'error: "Unauthorized", message: "Missing application id"}};
+    # + return - returns can be any of following types 
+    # http:Ok (Lead deleted)
+    # http:BadRequest (Bad Request)
+    # http:Unauthorized (Unauthorized)
+    # http:PaymentRequired (Payment Required)
+    # http:NotFound (The specified resource was not found)
+    # http:UnprocessableEntity (Unprocessable)
+    # http:DefaultStatusCodeResponse (Unexpected error)
+    resource function delete leads/[string id](@http:Header {name: "x-apideck-app-id"} string xApideckAppId, @http:Header {name: "x-apideck-consumer-id"} string xApideckConsumerId, @http:Header {name: "x-apideck-service-id"} string? xApideckServiceId, boolean raw = false) returns DeleteLeadResponse|BadRequestResponseBadRequest|UnauthorizedResponseUnauthorized|PaymentRequiredResponsePaymentRequired|NotFoundResponseNotFound|UnprocessableResponseUnprocessableEntity|UnexpectedErrorResponseDefault {
+        lock {
+            if !leadStore.hasKey(id) {
+                return <NotFoundResponseNotFound>{
+                    body: {typeName: "NotFound", 'error: "Not Found", message: "Lead not found", statusCode: 404}
+                };
+            }
+            _ = leadStore.remove(id);
         }
         return {
             statusCode: 200,
-            status: "OK",
-            'service: "salesforce",
-            'resource: "Leads",
-            operation: "all",
-            data: leadStore.toArray().clone(),
-            meta: {itemsOnPage: leadStore.length(), cursors: {current: "em9oby1jdXJzb3I=", next: (), previous: ()}}
+            data: {id: id},
+            'resource: "lead",
+            'service: "pipedrive",
+            operation: "delete",
+            status: "success"
         };
     }
 
-    # Create lead
+    # List leads
     #
-    # + authorization - Bearer API key sent in the Authorization header
-    # + xApideckConsumerId - ID of the consumer which you want to get or push data from
     # + xApideckAppId - The ID of your Unify application
-    # + xApideckServiceId - Provide the service id you want to call (e.g., pipedrive). Only needed when a consumer has activated multiple integrations for a Unified API
-    # + payload - Details of the lead to create
     # + raw - Include raw response. Mostly used for debugging purposes
-    # + return - The created lead reference, or an error response
-    resource function post leads(@http:Header {name: "Authorization"} string authorization, @http:Header {name: "x-apideck-consumer-id"} string xApideckConsumerId, @http:Header {name: "x-apideck-app-id"} string xApideckAppId, @http:Header {name: "x-apideck-service-id"} string? xApideckServiceId, @http:Payload Lead payload, boolean raw = false) returns CreateLeadResponse|http:Unauthorized {
-        if xApideckAppId == "" {
-            return <http:Unauthorized>{body: {statusCode: 401, 'error: "Unauthorized", message: "Missing application id"}};
+    # + xApideckConsumerId - ID of the consumer which you want to get or push data from
+    # + xApideckServiceId - Provide the service id you want to call (e.g., pipedrive). Only needed when a consumer has activated multiple integrations for a Unified API
+    # + cursor - Cursor to start from. You can find cursors for next/previous pages in the meta.cursors property of the response
+    # + 'limit - Number of results to return. Minimum 1, Maximum 200, Default 20
+    # + filter - Apply filters
+    # + sort - Apply sorting
+    # + fields - The 'fields' parameter allows API users to specify the fields they want to include in the API response. If this parameter is not present, the API will return all available fields. If this parameter is present, only the fields specified in the comma-separated string will be included in the response. Nested properties can also be requested by using a dot notation. <br /><br />Example: `fields=name,email,addresses.city`<br /><br />In the example above, the response will only include the fields "name", "email" and "addresses.city". If any other fields are available, they will be excluded
+    # + return - returns can be any of following types 
+    # http:Ok (Leads)
+    # http:BadRequest (Bad Request)
+    # http:Unauthorized (Unauthorized)
+    # http:PaymentRequired (Payment Required)
+    # http:NotFound (The specified resource was not found)
+    # http:UnprocessableEntity (Unprocessable)
+    # http:DefaultStatusCodeResponse (Unexpected error)
+    resource function get leads(@http:Header {name: "x-apideck-app-id"} string xApideckAppId, @http:Header {name: "x-apideck-consumer-id"} string xApideckConsumerId, @http:Header {name: "x-apideck-service-id"} string? xApideckServiceId, string? cursor, LeadsFilter? filter, LeadsSort? sort, string? fields, boolean raw = false, int 'limit = 20) returns GetLeadsResponse|BadRequestResponseBadRequest|UnauthorizedResponseUnauthorized|PaymentRequiredResponsePaymentRequired|NotFoundResponseNotFound|UnprocessableResponseUnprocessableEntity|UnexpectedErrorResponseDefault {
+        Lead[] allLeads;
+        lock {
+            allLeads = leadStore.toArray().cloneReadOnly();
         }
-        string newId = string `lead_${nextLeadNumber < 10 ? "00" : "0"}${nextLeadNumber}`;
-        nextLeadNumber += 1;
-        map<anydata> stored = payload.clone();
-        stored["id"] = newId;
-        leadStore[newId] = checkpanic stored.cloneWithType();
         return {
-            statusCode: 201,
-            status: "Created",
-            'service: "salesforce",
-            'resource: "Leads",
-            operation: "add",
-            data: {id: newId}
+            statusCode: 200,
+            data: allLeads,
+            'resource: "lead",
+            'service: "pipedrive",
+            operation: "list",
+            status: "success",
+            meta: {itemsOnPage: allLeads.length(), totalCount: allLeads.length()}
         };
     }
 
     # Get lead
     #
     # + id - ID of the record you are acting upon
-    # + authorization - Bearer API key sent in the Authorization header
-    # + xApideckConsumerId - ID of the consumer which you want to get or push data from
     # + xApideckAppId - The ID of your Unify application
+    # + xApideckConsumerId - ID of the consumer which you want to get or push data from
     # + xApideckServiceId - Provide the service id you want to call (e.g., pipedrive). Only needed when a consumer has activated multiple integrations for a Unified API
-    # + fields - Comma-separated list of fields to include in the response
     # + raw - Include raw response. Mostly used for debugging purposes
-    # + return - The requested lead, or an error response
-    resource function get leads/[string id](@http:Header {name: "Authorization"} string authorization, @http:Header {name: "x-apideck-consumer-id"} string xApideckConsumerId, @http:Header {name: "x-apideck-app-id"} string xApideckAppId, @http:Header {name: "x-apideck-service-id"} string? xApideckServiceId, string? fields, boolean raw = false) returns GetLeadResponse|http:NotFound {
-        Lead? lead = leadStore[id];
-        if lead is Lead {
-            Lead data = lead.clone();
-            if fields is string {
-                // Keep only the requested fields, as the real API does.
-                map<anydata> full = lead.clone();
-                map<anydata> projected = {};
-                foreach string 'field in re `,`.split(fields) {
-                    string key = 'field.trim();
-                    if full.hasKey(key) {
-                        projected[key] = full[key];
-                    }
-                }
-                data = checkpanic projected.cloneWithType();
+    # + fields - The 'fields' parameter allows API users to specify the fields they want to include in the API response. If this parameter is not present, the API will return all available fields. If this parameter is present, only the fields specified in the comma-separated string will be included in the response. Nested properties can also be requested by using a dot notation. <br /><br />Example: `fields=name,email,addresses.city`<br /><br />In the example above, the response will only include the fields "name", "email" and "addresses.city". If any other fields are available, they will be excluded
+    # + return - returns can be any of following types 
+    # http:Ok (Lead)
+    # http:BadRequest (Bad Request)
+    # http:Unauthorized (Unauthorized)
+    # http:PaymentRequired (Payment Required)
+    # http:NotFound (The specified resource was not found)
+    # http:UnprocessableEntity (Unprocessable)
+    # http:DefaultStatusCodeResponse (Unexpected error)
+    resource function get leads/[string id](@http:Header {name: "x-apideck-app-id"} string xApideckAppId, @http:Header {name: "x-apideck-consumer-id"} string xApideckConsumerId, @http:Header {name: "x-apideck-service-id"} string? xApideckServiceId, string? fields, boolean raw = false) returns GetLeadResponse|BadRequestResponseBadRequest|UnauthorizedResponseUnauthorized|PaymentRequiredResponsePaymentRequired|NotFoundResponseNotFound|UnprocessableResponseUnprocessableEntity|UnexpectedErrorResponseDefault {
+        Lead found;
+        lock {
+            Lead? existing = leadStore[id];
+            if existing is () {
+                return <NotFoundResponseNotFound>{
+                    body: {typeName: "NotFound", 'error: "Not Found", message: "Lead not found", statusCode: 404}
+                };
             }
-            return {
-                statusCode: 200,
-                status: "OK",
-                'service: "salesforce",
-                'resource: "Leads",
-                operation: "one",
-                data
-            };
+            found = existing.cloneReadOnly();
         }
-        return <http:NotFound>{body: {statusCode: 404, 'error: "Not Found", message: "The specified resource was not found", detail: "Lead " + id + " does not exist"}};
+        return {
+            statusCode: 200,
+            data: found,
+            'resource: "lead",
+            'service: "pipedrive",
+            operation: "get",
+            status: "success"
+        };
     }
 
     # Update lead
     #
     # + id - ID of the record you are acting upon
-    # + authorization - Bearer API key sent in the Authorization header
-    # + xApideckConsumerId - ID of the consumer which you want to get or push data from
     # + xApideckAppId - The ID of your Unify application
+    # + xApideckConsumerId - ID of the consumer which you want to get or push data from
     # + xApideckServiceId - Provide the service id you want to call (e.g., pipedrive). Only needed when a consumer has activated multiple integrations for a Unified API
-    # + payload - Lead fields to update
     # + raw - Include raw response. Mostly used for debugging purposes
-    # + return - The updated lead reference, or an error response
-    resource function patch leads/[string id](@http:Header {name: "Authorization"} string authorization, @http:Header {name: "x-apideck-consumer-id"} string xApideckConsumerId, @http:Header {name: "x-apideck-app-id"} string xApideckAppId, @http:Header {name: "x-apideck-service-id"} string? xApideckServiceId, @http:Payload Lead payload, boolean raw = false) returns UpdateLeadResponse|http:NotFound {
-        Lead? existing = leadStore[id];
-        if existing is Lead {
-            map<anydata> merged = existing.clone();
-            map<anydata> changes = payload;
-            foreach [string, anydata] [key, value] in changes.entries() {
-                merged[key] = value;
+    # + payload - Lead fields to update on the existing lead in the connected CRM 
+    # + return - returns can be any of following types 
+    # http:Ok (Lead updated)
+    # http:BadRequest (Bad Request)
+    # http:Unauthorized (Unauthorized)
+    # http:PaymentRequired (Payment Required)
+    # http:NotFound (The specified resource was not found)
+    # http:UnprocessableEntity (Unprocessable)
+    # http:DefaultStatusCodeResponse (Unexpected error)
+    resource function patch leads/[string id](@http:Header {name: "x-apideck-app-id"} string xApideckAppId, @http:Header {name: "x-apideck-consumer-id"} string xApideckConsumerId, @http:Header {name: "x-apideck-service-id"} string? xApideckServiceId, @http:Payload Lead payload, boolean raw = false) returns UpdateLeadResponse|BadRequestResponseBadRequest|UnauthorizedResponseUnauthorized|PaymentRequiredResponsePaymentRequired|NotFoundResponseNotFound|UnprocessableResponseUnprocessableEntity|UnexpectedErrorResponseDefault {
+        lock {
+            Lead? existing = leadStore[id];
+            if existing is () {
+                return <NotFoundResponseNotFound>{
+                    body: {typeName: "NotFound", 'error: "Not Found", message: "Lead not found", statusCode: 404}
+                };
             }
-            merged["id"] = id;
-            leadStore[id] = checkpanic merged.cloneWithType();
-            return {
-                statusCode: 200,
-                status: "OK",
-                'service: "salesforce",
-                'resource: "Leads",
-                operation: "update",
-                data: {id: id}
-            };
-        }
-        return <http:NotFound>{body: {statusCode: 404, 'error: "Not Found", message: "The specified resource was not found", detail: "Lead " + id + " does not exist"}};
-    }
-
-    # Delete lead
-    #
-    # + id - ID of the record you are acting upon
-    # + authorization - Bearer API key sent in the Authorization header
-    # + xApideckConsumerId - ID of the consumer which you want to get or push data from
-    # + xApideckAppId - The ID of your Unify application
-    # + xApideckServiceId - Provide the service id you want to call (e.g., pipedrive). Only needed when a consumer has activated multiple integrations for a Unified API
-    # + raw - Include raw response. Mostly used for debugging purposes
-    # + return - The deleted lead reference, or an error response
-    resource function delete leads/[string id](@http:Header {name: "Authorization"} string authorization, @http:Header {name: "x-apideck-consumer-id"} string xApideckConsumerId, @http:Header {name: "x-apideck-app-id"} string xApideckAppId, @http:Header {name: "x-apideck-service-id"} string? xApideckServiceId, boolean raw = false) returns DeleteLeadResponse|http:NotFound {
-        if leadStore.removeIfHasKey(id) is () {
-            return <http:NotFound>{body: {statusCode: 404, 'error: "Not Found", message: "The specified resource was not found", detail: "Lead " + id + " does not exist"}};
+            Lead updated = existing.clone();
+            if payload.name is string {
+                updated.name = payload.name;
+            }
+            if payload?.title is string {
+                updated.title = payload?.title;
+            }
+            leadStore[id] = updated;
         }
         return {
             statusCode: 200,
-            status: "OK",
-            'service: "salesforce",
-            'resource: "Leads",
-            operation: "delete",
-            data: {id: id}
+            data: {id: id},
+            'resource: "lead",
+            'service: "pipedrive",
+            operation: "update",
+            status: "success"
+        };
+    }
+
+    # Create lead
+    #
+    # + xApideckAppId - The ID of your Unify application
+    # + raw - Include raw response. Mostly used for debugging purposes
+    # + xApideckConsumerId - ID of the consumer which you want to get or push data from
+    # + xApideckServiceId - Provide the service id you want to call (e.g., pipedrive). Only needed when a consumer has activated multiple integrations for a Unified API
+    # + payload - Lead fields to create in the connected CRM through Apideck Unify 
+    # + return - returns can be any of following types 
+    # http:Created (Lead created)
+    # http:BadRequest (Bad Request)
+    # http:Unauthorized (Unauthorized)
+    # http:PaymentRequired (Payment Required)
+    # http:NotFound (The specified resource was not found)
+    # http:UnprocessableEntity (Unprocessable)
+    # http:DefaultStatusCodeResponse (Unexpected error)
+    resource function post leads(@http:Header {name: "x-apideck-app-id"} string xApideckAppId, @http:Header {name: "x-apideck-consumer-id"} string xApideckConsumerId, @http:Header {name: "x-apideck-service-id"} string? xApideckServiceId, @http:Payload Lead payload, boolean raw = false) returns CreateLeadResponse|BadRequestResponseBadRequest|UnauthorizedResponseUnauthorized|PaymentRequiredResponsePaymentRequired|NotFoundResponseNotFound|UnprocessableResponseUnprocessableEntity|UnexpectedErrorResponseDefault {
+        string id = nextId();
+        Lead created = {...payload};
+        created.id = id;
+        lock {
+            leadStore[id] = created.cloneReadOnly();
+        }
+        return {
+            statusCode: 201,
+            data: {id: id},
+            'resource: "lead",
+            'service: "pipedrive",
+            operation: "add",
+            status: "success"
         };
     }
 }
+
+// Service-mode response types. `bal openapi --mode client` collapses 4XX/5XX
+// to `error` and never emits these, so they are defined here for the mock only.
+public type BadRequestResponseBadRequest record {|
+    *http:BadRequest;
+    BadRequestResponse body;
+|};
+
+public type NotFoundResponseNotFound record {|
+    *http:NotFound;
+    NotFoundResponse body;
+|};
+
+public type PaymentRequiredResponsePaymentRequired record {|
+    *http:PaymentRequired;
+    PaymentRequiredResponse body;
+|};
+
+public type UnauthorizedResponseUnauthorized record {|
+    *http:Unauthorized;
+    UnauthorizedResponse body;
+|};
+
+public type UnexpectedErrorResponseDefault record {|
+    *http:DefaultStatusCodeResponse;
+    UnexpectedErrorResponse body;
+|};
+
+public type UnprocessableResponseUnprocessableEntity record {|
+    *http:UnprocessableEntity;
+    UnprocessableResponse body;
+|};
+
+public type BadRequestResponse record {
+    # The type of error returned
+    @jsondata:Name {value: "type_name"}
+    string typeName?;
+    # Link to documentation of error type
+    string ref?;
+    # HTTP status code
+    @jsondata:Name {value: "status_code"}
+    decimal statusCode?;
+    # Contains parameter or domain specific information related to the error and why it occurred
+    string|record {} detail?;
+    # Contains an explanation of the status_code as defined in HTTP/1.1 standard (RFC 7231)
+    string 'error?;
+    # A human-readable message providing more details about the error
+    string message?;
+    # Contains downstream errors returned from the connector. Only present when type_name is ConnectorExecutionError
+    @jsondata:Name {value: "downstream_errors"}
+    BadRequestResponseDownstreamErrors[] downstreamErrors?;
+};
+
+public type NotFoundResponse record {
+    # The type of error returned
+    @jsondata:Name {value: "type_name"}
+    string typeName?;
+    # Link to documentation of error type
+    string ref?;
+    # HTTP status code
+    @jsondata:Name {value: "status_code"}
+    decimal statusCode?;
+    # Contains parameter or domain specific information related to the error and why it occurred
+    string|record {} detail?;
+    # Contains an explanation of the status_code as defined in HTTP/1.1 standard (RFC 7231)
+    string 'error?;
+    # A human-readable message providing more details about the error
+    string message?;
+};
+
+public type PaymentRequiredResponse record {
+    # The type of error returned
+    @jsondata:Name {value: "type_name"}
+    string typeName?;
+    # Link to documentation of error type
+    string ref?;
+    # HTTP status code
+    @jsondata:Name {value: "status_code"}
+    decimal statusCode?;
+    # Contains parameter or domain specific information related to the error and why it occurred
+    string detail?;
+    # Contains an explanation of the status_code as defined in HTTP/1.1 standard (RFC 7231)
+    string 'error?;
+    # A human-readable message providing more details about the error
+    string message?;
+};
+
+public type UnauthorizedResponse record {
+    # The type of error returned
+    @jsondata:Name {value: "type_name"}
+    string typeName?;
+    # Link to documentation of error type
+    string ref?;
+    # HTTP status code
+    @jsondata:Name {value: "status_code"}
+    decimal statusCode?;
+    # Contains parameter or domain specific information related to the error and why it occurred
+    string|record {string 'type?; string message?; record {record {} request?; record {} response?; string message?; string code?; decimal credentials_expire_at_ms?; decimal retry_after_ms?; decimal cooldown_remaining_ms?;} debug?;} detail?;
+    # Contains an explanation of the status_code as defined in HTTP/1.1 standard (RFC 7231)
+    string 'error?;
+    # A human-readable message providing more details about the error
+    string message?;
+};
+
+public type UnexpectedErrorResponse record {
+    # The type of error returned
+    @jsondata:Name {value: "type_name"}
+    string typeName?;
+    # Link to documentation of error type
+    string ref?;
+    # HTTP status code
+    @jsondata:Name {value: "status_code"}
+    decimal statusCode?;
+    # Contains parameter or domain specific information related to the error and why it occurred
+    string|record {} detail?;
+    # Contains an explanation of the status_code as defined in HTTP/1.1 standard (RFC 7231)
+    string 'error?;
+    # A human-readable message providing more details about the error
+    string message?;
+};
+
+public type UnprocessableResponse record {
+    # The type of error returned
+    @jsondata:Name {value: "type_name"}
+    string typeName?;
+    # Link to documentation of error type
+    string ref?;
+    # HTTP status code
+    @jsondata:Name {value: "status_code"}
+    decimal statusCode?;
+    # Contains parameter or domain specific information related to the error and why it occurred
+    string|record {} detail?;
+    # Contains an explanation of the status_code as defined in HTTP/1.1 standard (RFC 7231)
+    string 'error?;
+    # A human-readable message providing more details about the error
+    string message?;
+};
+
+public type BadRequestResponseDownstreamErrors record {
+    # Error code from the downstream provider
+    string code?;
+    # Additional error details
+    string detail?;
+    # Error message from the downstream provider
+    string message?;
+};

@@ -8,7 +8,7 @@
 
 [Apideck](https://www.apideck.com/) is a unified API platform that lets applications integrate with many third-party business systems through one consistent data model. Its Lead API exposes sales leads from the connected CRM systems of your customers, so the same calls work whichever CRM they use.
 
-The Apideck Lead connector gives Ballerina programs typed access to version 10.63.0 of the Apideck Lead API, so you can create, read, update, delete and list leads across the CRM integrations that Apideck Unify supports.
+This connector gives typed access to the Apideck Lead API, letting you create, read, update, delete and list leads across the CRM integrations that Apideck Unify supports.
 
 ## Setup guide
 
@@ -51,7 +51,7 @@ configurable string apiKey = ?;
 configurable string appId = ?;
 configurable string consumerId = ?;
 
-lead:Client apideck = check new ();
+lead:Client apideck = check new ({auth: {token: apiKey}});
 ```
 
 ### Step 3: Invoke the connector operation
@@ -59,7 +59,6 @@ lead:Client apideck = check new ();
 ```ballerina
 public function main() returns error? {
     lead:GetLeadsResponse _ = check apideck->listLeads({
-        authorization: "Bearer " + apiKey,
         xApideckAppId: appId,
         xApideckConsumerId: consumerId
     });
@@ -76,8 +75,8 @@ bal run
 
 The `Apideck Lead` connector provides practical examples illustrating usage in various scenarios. Explore these [examples](https://github.com/ballerina-platform/module-ballerinax-apideck.lead/tree/main/examples/), covering the following use cases:
 
-- [lead_capture_workflow](examples/lead_capture_workflow/lead_capture_workflow.md) - Capture a new lead, read it back and move it to the Contacted status.
-- [stale_lead_cleanup](examples/stale_lead_cleanup/stale_lead_cleanup.md) - List leads and remove those in a stale status, with a dry-run by default.
+- [lead_capture_workflow](https://github.com/ballerina-platform/module-ballerinax-apideck.lead/tree/main/examples/lead_capture_workflow) - Capture a new lead, read it back and move it to the Contacted status.
+- [stale_lead_cleanup](https://github.com/ballerina-platform/module-ballerinax-apideck.lead/tree/main/examples/stale_lead_cleanup) - List leads and remove those in a stale status, with a dry-run by default.
 
 ## Build from the source
 

@@ -26,6 +26,11 @@ tags:
     x-apideck-model:
       $ref: '#/components/schemas/Lead'
 components:
+  securitySchemes:
+    apiKey:
+      type: http
+      scheme: bearer
+      description: 'Secret API key sent as a bearer token, for example `Bearer YOUR_API_KEY`. Keep it out of client-side code.'
   schemas:
     Address:
       type: object
@@ -2251,6 +2256,8 @@ components:
           schema:
             $ref: '#/components/schemas/UpdateLeadResponse'
       description: Lead updated
+security:
+  - apiKey: []
 paths:
   /lead/leads:
     get:
@@ -2260,10 +2267,9 @@ paths:
       summary: List leads
       description: List leads
       parameters:
+        - $ref: '#/components/parameters/applicationId'
         - $ref: '#/components/parameters/raw'
         - $ref: '#/components/parameters/consumerId'
-        - $ref: '#/components/parameters/authorization'
-        - $ref: '#/components/parameters/applicationId'
         - $ref: '#/components/parameters/serviceId'
         - $ref: '#/components/parameters/cursor'
         - $ref: '#/components/parameters/limit'
@@ -2297,10 +2303,9 @@ paths:
       summary: Create lead
       description: Create lead
       parameters:
+        - $ref: '#/components/parameters/applicationId'
         - $ref: '#/components/parameters/raw'
         - $ref: '#/components/parameters/consumerId'
-        - $ref: '#/components/parameters/authorization'
-        - $ref: '#/components/parameters/applicationId'
         - $ref: '#/components/parameters/serviceId'
       requestBody:
         required: true
@@ -2415,9 +2420,8 @@ paths:
       description: Get lead
       parameters:
         - $ref: '#/components/parameters/id'
-        - $ref: '#/components/parameters/consumerId'
-        - $ref: '#/components/parameters/authorization'
         - $ref: '#/components/parameters/applicationId'
+        - $ref: '#/components/parameters/consumerId'
         - $ref: '#/components/parameters/serviceId'
         - $ref: '#/components/parameters/raw'
         - $ref: '#/components/parameters/fields'
@@ -2450,9 +2454,8 @@ paths:
       description: Update lead
       parameters:
         - $ref: '#/components/parameters/id'
-        - $ref: '#/components/parameters/consumerId'
-        - $ref: '#/components/parameters/authorization'
         - $ref: '#/components/parameters/applicationId'
+        - $ref: '#/components/parameters/consumerId'
         - $ref: '#/components/parameters/serviceId'
         - $ref: '#/components/parameters/raw'
       requestBody:
@@ -2568,9 +2571,8 @@ paths:
       description: Delete lead
       parameters:
         - $ref: '#/components/parameters/id'
-        - $ref: '#/components/parameters/consumerId'
-        - $ref: '#/components/parameters/authorization'
         - $ref: '#/components/parameters/applicationId'
+        - $ref: '#/components/parameters/consumerId'
         - $ref: '#/components/parameters/serviceId'
         - $ref: '#/components/parameters/raw'
       responses:

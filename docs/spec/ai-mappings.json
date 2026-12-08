@@ -42,5 +42,16 @@
     "UnprocessableResponse": "UnprocessableResponse",
     "UpdateLeadResponse": "UpdateLeadResponse",
     "Website": "Website"
+  },
+  "operationIds": {
+    "/leads": {
+      "get": "listLeads",
+      "post": "createLead"
+    },
+    "/leads/{id}": {
+      "get": "getLead",
+      "delete": "deleteLead",
+      "patch": "updateLead"
+    }
   }
 }

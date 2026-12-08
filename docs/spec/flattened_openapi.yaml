@@ -21,6 +21,8 @@ externalDocs:
 servers:
 - url: https://unify.apideck.com
   description: Production
+security:
+- apiKey: []
 tags:
 - name: Leads
   description: "A Lead represents a potential customer, including name, contact details,\
@@ -37,10 +39,9 @@ paths:
       description: List leads
       operationId: leadsAll
       parameters:
+      - $ref: "#/components/parameters/applicationId"
       - $ref: "#/components/parameters/raw"
       - $ref: "#/components/parameters/consumerId"
-      - $ref: "#/components/parameters/authorization"
-      - $ref: "#/components/parameters/applicationId"
       - $ref: "#/components/parameters/serviceId"
       - $ref: "#/components/parameters/cursor"
       - $ref: "#/components/parameters/limit"
@@ -74,10 +75,9 @@ paths:
       description: Create lead
       operationId: leadsAdd
       parameters:
+      - $ref: "#/components/parameters/applicationId"
       - $ref: "#/components/parameters/raw"
       - $ref: "#/components/parameters/consumerId"
-      - $ref: "#/components/parameters/authorization"
-      - $ref: "#/components/parameters/applicationId"
       - $ref: "#/components/parameters/serviceId"
       requestBody:
         content:
@@ -195,9 +195,8 @@ paths:
       operationId: leadsOne
       parameters:
       - $ref: "#/components/parameters/id"
-      - $ref: "#/components/parameters/consumerId"
-      - $ref: "#/components/parameters/authorization"
       - $ref: "#/components/parameters/applicationId"
+      - $ref: "#/components/parameters/consumerId"
       - $ref: "#/components/parameters/serviceId"
       - $ref: "#/components/parameters/raw"
       - $ref: "#/components/parameters/fields"
@@ -230,9 +229,8 @@ paths:
       operationId: leadsDelete
       parameters:
       - $ref: "#/components/parameters/id"
-      - $ref: "#/components/parameters/consumerId"
-      - $ref: "#/components/parameters/authorization"
       - $ref: "#/components/parameters/applicationId"
+      - $ref: "#/components/parameters/consumerId"
       - $ref: "#/components/parameters/serviceId"
       - $ref: "#/components/parameters/raw"
       responses:
@@ -264,9 +262,8 @@ paths:
       operationId: leadsUpdate
       parameters:
       - $ref: "#/components/parameters/id"
-      - $ref: "#/components/parameters/consumerId"
-      - $ref: "#/components/parameters/authorization"
       - $ref: "#/components/parameters/applicationId"
+      - $ref: "#/components/parameters/consumerId"
       - $ref: "#/components/parameters/serviceId"
       - $ref: "#/components/parameters/raw"
       requestBody:
@@ -1513,8 +1510,6 @@ components:
           $ref: "#/components/schemas/Raw"
       x-apideck-schema-id: GetLeadsResponse
     Lead:
-      required:
-      - name
       type: object
       properties:
         id:
@@ -2709,6 +2704,12 @@ components:
       explode: true
       schema:
         $ref: "#/components/schemas/LeadsSort"
+  securitySchemes:
+    apiKey:
+      type: http
+      description: "Secret API key sent as a bearer token, for example `Bearer YOUR_API_KEY`.\
+        \ Keep it out of client-side code."
+      scheme: bearer
 x-webhooks:
   x-sdk-exclude: true
   x-speakeasy-ignore: true
