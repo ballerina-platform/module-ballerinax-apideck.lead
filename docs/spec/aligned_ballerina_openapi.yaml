@@ -20,6 +20,8 @@ externalDocs:
 servers:
 - url: https://unify.apideck.com/lead
   description: Production
+security:
+- apiKey: []
 tags:
 - name: Leads
   description: A Lead represents a potential customer, including name, contact details, company, source,
@@ -36,10 +38,9 @@ paths:
       description: List leads
       operationId: listLeads
       parameters:
+      - $ref: '#/components/parameters/applicationId'
       - $ref: '#/components/parameters/raw'
       - $ref: '#/components/parameters/consumerId'
-      - $ref: '#/components/parameters/authorization'
-      - $ref: '#/components/parameters/applicationId'
       - $ref: '#/components/parameters/serviceId'
       - $ref: '#/components/parameters/cursor'
       - $ref: '#/components/parameters/limit'
@@ -73,10 +74,9 @@ paths:
       description: Create lead
       operationId: createLead
       parameters:
+      - $ref: '#/components/parameters/applicationId'
       - $ref: '#/components/parameters/raw'
       - $ref: '#/components/parameters/consumerId'
-      - $ref: '#/components/parameters/authorization'
-      - $ref: '#/components/parameters/applicationId'
       - $ref: '#/components/parameters/serviceId'
       requestBody:
         content:
@@ -84,7 +84,7 @@ paths:
             schema:
               $ref: '#/components/schemas/Lead'
         required: true
-        description: Details of the lead to create
+        description: Lead fields to create in the connected CRM through Apideck Unify
       responses:
         '201':
           $ref: '#/components/responses/CreateLeadResponse'
@@ -195,9 +195,8 @@ paths:
       operationId: getLead
       parameters:
       - $ref: '#/components/parameters/id'
-      - $ref: '#/components/parameters/consumerId'
-      - $ref: '#/components/parameters/authorization'
       - $ref: '#/components/parameters/applicationId'
+      - $ref: '#/components/parameters/consumerId'
       - $ref: '#/components/parameters/serviceId'
       - $ref: '#/components/parameters/raw'
       - $ref: '#/components/parameters/fields'
@@ -230,9 +229,8 @@ paths:
       operationId: deleteLead
       parameters:
       - $ref: '#/components/parameters/id'
-      - $ref: '#/components/parameters/consumerId'
-      - $ref: '#/components/parameters/authorization'
       - $ref: '#/components/parameters/applicationId'
+      - $ref: '#/components/parameters/consumerId'
       - $ref: '#/components/parameters/serviceId'
       - $ref: '#/components/parameters/raw'
       responses:
@@ -264,9 +262,8 @@ paths:
       operationId: updateLead
       parameters:
       - $ref: '#/components/parameters/id'
-      - $ref: '#/components/parameters/consumerId'
-      - $ref: '#/components/parameters/authorization'
       - $ref: '#/components/parameters/applicationId'
+      - $ref: '#/components/parameters/consumerId'
       - $ref: '#/components/parameters/serviceId'
       - $ref: '#/components/parameters/raw'
       requestBody:
@@ -275,7 +272,7 @@ paths:
             schema:
               $ref: '#/components/schemas/Lead'
         required: true
-        description: Lead fields to update
+        description: Lead fields to update on the existing lead in the connected CRM
       responses:
         '200':
           $ref: '#/components/responses/UpdateLeadResponse'
@@ -1100,10 +1097,10 @@ components:
     SortDirection:
       type: string
       description: The direction in which to sort the results
-      default: asc
       enum:
       - asc
       - desc
+      default: asc
       x-apideck-schema-id: SortDirection
       x-apideck-enum-id: sort_direction
     LeadWebhookEvent:
@@ -2542,7 +2539,7 @@ components:
       name: Authorization
       in: header
       description: Secret API key sent as a bearer token, for example `Bearer YOUR_API_KEY`. Keep it out
-        of client-side code
+        of client-side code.
       required: true
       style: simple
       explode: false
@@ -2664,6 +2661,12 @@ components:
       explode: true
       schema:
         $ref: '#/components/schemas/LeadsSort'
+  securitySchemes:
+    apiKey:
+      type: http
+      description: Secret API key sent as a bearer token, for example `Bearer YOUR_API_KEY`. Keep it out
+        of client-side code.
+      scheme: bearer
 x-webhooks:
   x-sdk-exclude: true
   x-speakeasy-ignore: true

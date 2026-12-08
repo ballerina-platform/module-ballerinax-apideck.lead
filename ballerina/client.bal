@@ -28,8 +28,8 @@ public isolated client class Client {
     # + config - The configurations to be used when initializing the `connector` 
     # + serviceUrl - URL of the target service 
     # + return - An error if connector initialization failed 
-    public isolated function init(ConnectionConfig config =  {}, string serviceUrl = "https://unify.apideck.com/lead") returns error? {
-        http:ClientConfiguration httpClientConfig = {httpVersion: config.httpVersion, http1Settings: config.http1Settings, http2Settings: config.http2Settings, timeout: config.timeout, forwarded: config.forwarded, followRedirects: config.followRedirects, poolConfig: config.poolConfig, cache: config.cache, compression: config.compression, circuitBreaker: config.circuitBreaker, retryConfig: config.retryConfig, cookieConfig: config.cookieConfig, responseLimits: config.responseLimits, secureSocket: config.secureSocket, proxy: config.proxy, socketConfig: config.socketConfig, validation: config.validation, laxDataBinding: config.laxDataBinding};
+    public isolated function init(ConnectionConfig config, string serviceUrl = "https://unify.apideck.com/lead") returns error? {
+        http:ClientConfiguration httpClientConfig = {auth: config.auth, httpVersion: config.httpVersion, http1Settings: config.http1Settings, http2Settings: config.http2Settings, timeout: config.timeout, forwarded: config.forwarded, followRedirects: config.followRedirects, poolConfig: config.poolConfig, cache: config.cache, compression: config.compression, circuitBreaker: config.circuitBreaker, retryConfig: config.retryConfig, cookieConfig: config.cookieConfig, responseLimits: config.responseLimits, secureSocket: config.secureSocket, proxy: config.proxy, socketConfig: config.socketConfig, validation: config.validation, laxDataBinding: config.laxDataBinding};
         self.clientEp = check new (serviceUrl, httpClientConfig);
     }
 
@@ -50,7 +50,7 @@ public isolated client class Client {
     #
     # + headers - Headers to be sent with the request 
     # + queries - Queries to be sent with the request 
-    # + payload - Details of the lead to create 
+    # + payload - Lead fields to create in the connected CRM through Apideck Unify 
     # + return - Lead created 
     remote isolated function createLead(CreateLeadHeaders headers, Lead payload, *CreateLeadQueries queries) returns CreateLeadResponse|error {
         string resourcePath = string `/leads`;
@@ -93,7 +93,7 @@ public isolated client class Client {
     # + id - ID of the record you are acting upon
     # + headers - Headers to be sent with the request 
     # + queries - Queries to be sent with the request 
-    # + payload - Lead fields to update 
+    # + payload - Lead fields to update on the existing lead in the connected CRM 
     # + return - Lead updated 
     remote isolated function updateLead(string id, UpdateLeadHeaders headers, Lead payload, *UpdateLeadQueries queries) returns UpdateLeadResponse|error {
         string resourcePath = string `/leads/${getEncodedUri(id)}`;

@@ -28,6 +28,11 @@
             "description": "Production"
         }
     ],
+    "security": [
+        {
+            "apiKey": []
+        }
+    ],
     "tags": [
         {
             "name": "Leads",
@@ -49,16 +54,13 @@
                 "operationId": "listLeads",
                 "parameters": [
                     {
+                        "$ref": "#/components/parameters/applicationId"
+                    },
+                    {
                         "$ref": "#/components/parameters/raw"
                     },
                     {
                         "$ref": "#/components/parameters/consumerId"
-                    },
-                    {
-                        "$ref": "#/components/parameters/authorization"
-                    },
-                    {
-                        "$ref": "#/components/parameters/applicationId"
                     },
                     {
                         "$ref": "#/components/parameters/serviceId"
@@ -120,16 +122,13 @@
                 "operationId": "createLead",
                 "parameters": [
                     {
+                        "$ref": "#/components/parameters/applicationId"
+                    },
+                    {
                         "$ref": "#/components/parameters/raw"
                     },
                     {
                         "$ref": "#/components/parameters/consumerId"
-                    },
-                    {
-                        "$ref": "#/components/parameters/authorization"
-                    },
-                    {
-                        "$ref": "#/components/parameters/applicationId"
                     },
                     {
                         "$ref": "#/components/parameters/serviceId"
@@ -144,7 +143,7 @@
                         }
                     },
                     "required": true,
-                    "description": "Details of the lead to create"
+                    "description": "Lead fields to create in the connected CRM through Apideck Unify"
                 },
                 "responses": {
                     "201": {
@@ -302,13 +301,10 @@
                         "$ref": "#/components/parameters/id"
                     },
                     {
-                        "$ref": "#/components/parameters/consumerId"
-                    },
-                    {
-                        "$ref": "#/components/parameters/authorization"
-                    },
-                    {
                         "$ref": "#/components/parameters/applicationId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/consumerId"
                     },
                     {
                         "$ref": "#/components/parameters/serviceId"
@@ -366,13 +362,10 @@
                         "$ref": "#/components/parameters/id"
                     },
                     {
-                        "$ref": "#/components/parameters/consumerId"
-                    },
-                    {
-                        "$ref": "#/components/parameters/authorization"
-                    },
-                    {
                         "$ref": "#/components/parameters/applicationId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/consumerId"
                     },
                     {
                         "$ref": "#/components/parameters/serviceId"
@@ -427,13 +420,10 @@
                         "$ref": "#/components/parameters/id"
                     },
                     {
-                        "$ref": "#/components/parameters/consumerId"
-                    },
-                    {
-                        "$ref": "#/components/parameters/authorization"
-                    },
-                    {
                         "$ref": "#/components/parameters/applicationId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/consumerId"
                     },
                     {
                         "$ref": "#/components/parameters/serviceId"
@@ -451,7 +441,7 @@
                         }
                     },
                     "required": true,
-                    "description": "Lead fields to update"
+                    "description": "Lead fields to update on the existing lead in the connected CRM"
                 },
                 "responses": {
                     "200": {
@@ -1511,11 +1501,11 @@
             "SortDirection": {
                 "type": "string",
                 "description": "The direction in which to sort the results",
-                "default": "asc",
                 "enum": [
                     "asc",
                     "desc"
                 ],
+                "default": "asc",
                 "x-apideck-schema-id": "SortDirection",
                 "x-apideck-enum-id": "sort_direction"
             },
@@ -3604,7 +3594,7 @@
             "authorization": {
                 "name": "Authorization",
                 "in": "header",
-                "description": "Secret API key sent as a bearer token, for example `Bearer YOUR_API_KEY`. Keep it out of client-side code",
+                "description": "Secret API key sent as a bearer token, for example `Bearer YOUR_API_KEY`. Keep it out of client-side code.",
                 "required": true,
                 "style": "simple",
                 "explode": false,
@@ -3739,6 +3729,13 @@
                 "schema": {
                     "$ref": "#/components/schemas/LeadsSort"
                 }
+            }
+        },
+        "securitySchemes": {
+            "apiKey": {
+                "type": "http",
+                "description": "Secret API key sent as a bearer token, for example `Bearer YOUR_API_KEY`. Keep it out of client-side code.",
+                "scheme": "bearer"
             }
         }
     },
